@@ -129,27 +129,27 @@ function Enrollment({ course, onClose }: { course: Course; onClose: () => void }
   const [submitted, setSubmitted] = useState('')
   useEffect(() => {
     const element = dialog.current
-    const previous = document.activeElement
     element?.showModal()
-    return () => {
-      element?.close()
-      if (previous instanceof HTMLElement) previous.focus()
-    }
+    return () => { element?.close() }
   }, [])
   useEffect(() => { if (submitted) confirmButton.current?.focus() }, [submitted])
+  const close = () => {
+    dialog.current?.close()
+    onClose()
+  }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
     setSubmitted(String(form.get('name')).trim())
   }
-  return <dialog ref={dialog} aria-labelledby="enrollment-title" onCancel={e => { e.preventDefault(); onClose() }} onClick={e => { if (e.target === e.currentTarget) onClose() }} className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-[475px] overflow-auto rounded-2xl border-0 bg-white p-0 text-efe-ink shadow-2xl backdrop:bg-[#122b21]/60">
+  return <dialog ref={dialog} aria-labelledby="enrollment-title" onCancel={e => { e.preventDefault(); close() }} onClick={e => { if (e.target === e.currentTarget) close() }} className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-[475px] overflow-auto rounded-2xl border-0 bg-white p-0 text-efe-ink shadow-2xl backdrop:bg-[#122b21]/60">
     <section className="p-6 sm:p-8">
-      <button type="button" onClick={onClose} aria-label="Đóng đăng ký" className="absolute top-3 right-3 grid size-11 cursor-pointer place-items-center rounded-xl text-efe-muted hover:bg-[#edf7f0]"><Icon name="close"/></button>
+      <button type="button" onClick={close} aria-label="Đóng đăng ký" className="absolute top-3 right-3 grid size-11 cursor-pointer place-items-center rounded-xl text-efe-muted hover:bg-[#edf7f0]"><Icon name="close"/></button>
       {submitted ? <div className="text-center" role="status">
         <span className="mx-auto mb-4 grid size-14 place-items-center rounded-full bg-[#e6f5eb] text-[#176540]"><Icon name="check" size={26}/></span>
         <h2 id="enrollment-title" className="text-2xl font-bold tracking-tight">Đăng ký mẫu thành công</h2>
         <p className="mt-3 text-sm leading-6 text-efe-muted">Cảm ơn {submitted}! Bạn đã hoàn tất đăng ký mẫu cho khóa <strong>{course.title} · {course.level}</strong>. Thông tin không được gửi đến trung tâm.</p>
-        <button type="button" ref={confirmButton} onClick={onClose} className={`${action} mt-6 w-full`}>Quay lại chương trình</button>
+        <button type="button" ref={confirmButton} onClick={close} className={`${action} mt-6 w-full`}>Quay lại chương trình</button>
       </div> : <>
         <span className="mb-3 grid size-11 place-items-center rounded-xl bg-[#e6f5eb] text-[#176540]"><Icon name="book"/></span>
         <h2 id="enrollment-title" className="text-2xl font-bold tracking-tight">Đăng ký học</h2>
@@ -162,7 +162,7 @@ function Enrollment({ course, onClose }: { course: Course; onClose: () => void }
           <label className="grid gap-1.5 text-sm font-semibold">Họ và tên<input autoFocus name="name" required pattern=".*\S.*" autoComplete="name" placeholder="Ví dụ: Nguyễn Minh Anh" className={field}/></label>
           <label className="grid gap-1.5 text-sm font-semibold">Số điện thoại<input name="phone" type="tel" required pattern="(?:\+84|0)[0-9]{9}" title="Nhập số điện thoại Việt Nam, không có dấu cách (ví dụ: 0901234567)" autoComplete="tel" placeholder="Ví dụ: 0901234567" className={field}/></label>
           <div className="mt-1 flex flex-wrap justify-end gap-2">
-            <button type="button" onClick={onClose} className="min-h-11 cursor-pointer rounded-xl border border-efe-line px-4 text-sm font-semibold hover:bg-[#f4f8f5]">Hủy</button>
+            <button type="button" onClick={close} className="min-h-11 cursor-pointer rounded-xl border border-efe-line px-4 text-sm font-semibold hover:bg-[#f4f8f5]">Hủy</button>
             <button type="submit" className={action}>Xác nhận đăng ký <Icon name="arrow" size={17}/></button>
           </div>
         </form>
@@ -176,6 +176,7 @@ export default function StudentPrograms({ name, onLogout }: { name: string; onLo
   const [level, setLevel] = useState('')
   const [track, setTrack] = useState('')
   const [selected, setSelected] = useState<Course | null>(null)
+  const enrollmentTrigger = useRef<HTMLButtonElement>(null)
   const filtered = courses.filter(course => (!level || course.level === level) && (!track || course.track === track) && normalized(`${course.title} ${course.track} ${course.level} ${course.description}`).includes(normalized(query)))
   const clear = () => { setQuery(''); setLevel(''); setTrack('') }
   const initials = name.trim().split(/\s+/).slice(-2).map(word => word[0]).join('').toUpperCase()
@@ -249,13 +250,13 @@ export default function StudentPrograms({ name, onLogout }: { name: string; onLo
               <h3 className="mt-1 text-xl font-bold tracking-tight">{course.title}</h3>
               <p className="mt-2 grow text-sm leading-6 text-efe-muted">{course.description}</p>
               <div className="mt-3 flex flex-wrap gap-x-4 gap-y-2 text-sm text-efe-muted"><span className="flex items-center gap-1.5"><Icon name="clock" size={16}/>{course.weeks} tuần</span><span className="flex items-center gap-1.5"><Icon name="calendar" size={16}/>Khai giảng {startDate(course.starts)}</span></div>
-              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-efe-line pt-3"><div><p className="text-sm text-efe-muted">Học phí</p><p className="text-lg font-extrabold tracking-tight text-[#18613d]">{fee(course.price)}</p></div><button type="button" aria-label={`Đăng ký học: ${course.title}`} onClick={() => setSelected(course)} className={action}>Đăng ký học <Icon name="arrow" size={16}/></button></div>
+              <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-efe-line pt-3"><div><p className="text-sm text-efe-muted">Học phí</p><p className="text-lg font-extrabold tracking-tight text-[#18613d]">{fee(course.price)}</p></div><button type="button" aria-label={`Đăng ký học: ${course.title}`} onClick={e => { enrollmentTrigger.current = e.currentTarget; setSelected(course) }} className={action}>Đăng ký học <Icon name="arrow" size={16}/></button></div>
             </div>
           </article>)}
         </div> : <div className="rounded-xl border border-dashed border-efe-line bg-white p-8 text-center"><h3 className="font-bold">Không tìm thấy khóa học</h3><p className="mt-2 text-sm text-efe-muted">Hãy thử từ khóa khác hoặc bỏ bớt bộ lọc.</p><button type="button" onClick={clear} className={`${action} mt-4`}>Xem tất cả khóa học</button></div>}
       </section>
       <p className="mt-7 text-sm text-efe-muted">Lịch khai giảng và học phí trên trang là dữ liệu minh họa.</p>
     </main>
-    {selected && <Enrollment course={selected} onClose={() => setSelected(null)}/>}
+    {selected && <Enrollment course={selected} onClose={() => { setSelected(null); enrollmentTrigger.current?.focus() }}/>}
   </div>
 }
