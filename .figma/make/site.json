@@ -1,1 +1,10 @@
-{}
+{
+  "description": "Quản lý tuyển sinh, học viên, lớp học, lịch học, điểm số, học phí và báo cáo cho trung tâm Anh ngữ, giúp nhân viên theo dõi hoạt động tập trung.",
+  "robots": {
+    "index": false
+  },
+  "accessibility": {
+    "addBypassLinks": false,
+    "ignoreReducedMotion": false
+  }
+}
