@@ -217,7 +217,7 @@ export default function StudentPrograms({ name, onLogout, onEnrollment }: { name
     <main id="student-content" tabIndex={-1} className="mx-auto max-w-[1360px] px-4 pt-5 pb-12 sm:px-8 lg:px-10">
       {page === 'schedule' && <StudentSchedule enrollments={myEnrollments}/>}
       {page === 'fees' && <StudentFees enrollments={myEnrollments}/>}
-      {page === 'roadmap' && <StudentRoadmap openCourses={code => { clear(); setLevel(code); pageFocus.current = 'course-catalog'; setPage('courses') }}/>}
+      {page === 'roadmap' && <StudentRoadmap enrollments={myEnrollments} openCourses={code => { clear(); setLevel(code); pageFocus.current = 'course-catalog'; setPage('courses') }}/>}
       {page === 'courses' && <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm">
         <div className="flex items-center gap-2 font-semibold text-[#18613d]"><Icon name="book" size={18}/> Chương trình học</div>
