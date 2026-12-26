@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Icon, action, fee } from './StudentUi'
-import { StudentFees, StudentRoadmap, StudentSchedule, dateLabel, foundation } from './StudentLearning'
+import { StudentFees, StudentRoadmap, StudentSchedule, dateLabel, foundation, type StudentEnrollment } from './StudentLearning'
 
 const studentPages = [
   { id: 'courses', label: 'Chương trình', icon: 'book' },
@@ -115,7 +115,7 @@ function startDate(days: number | Date) {
   return dateLabel(date)
 }
 
-function Enrollment({ course, onClose }: { course: Course; onClose: () => void }) {
+function Enrollment({ course, onClose, onSubmitted }: { course: Course; onClose: () => void; onSubmitted: (studentName: string) => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const confirmButton = useRef<HTMLButtonElement>(null)
   const [submitted, setSubmitted] = useState('')
@@ -132,7 +132,7 @@ function Enrollment({ course, onClose }: { course: Course; onClose: () => void }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    setSubmitted(String(form.get('name')).trim())
+    const studentName=String(form.get('name')).trim();onSubmitted(studentName);setSubmitted(studentName)
   }
   return <dialog ref={dialog} aria-labelledby="enrollment-title" onCancel={e => { e.preventDefault(); close() }} onClick={e => { if (e.target === e.currentTarget) close() }} className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-[475px] overflow-auto rounded-2xl border-0 bg-white p-0 text-efe-ink shadow-2xl backdrop:bg-[#122b21]/60">
     <section className="p-6 sm:p-8">
@@ -163,13 +163,14 @@ function Enrollment({ course, onClose }: { course: Course; onClose: () => void }
   </dialog>
 }
 
-export default function StudentPrograms({ name, onLogout }: { name: string; onLogout: () => void }) {
+export default function StudentPrograms({ name, onLogout, onEnrollment }: { name: string; onLogout: () => void; onEnrollment: (studentName: string, courseName: string, price: number) => void }) {
   const [page, setPage] = useState<StudentPage>('courses')
   const pageFocus = useRef<'student-content' | 'course-catalog' | null>(null)
   const [query, setQuery] = useState('')
   const [level, setLevel] = useState('')
   const [track, setTrack] = useState('')
   const [selected, setSelected] = useState<Course | null>(null)
+  const [myEnrollments, setMyEnrollments] = useState<StudentEnrollment[]>([])
   const enrollmentTrigger = useRef<HTMLButtonElement>(null)
   const filtered = courses.filter(course => (!level || course.level === level) && (!track || course.track === track) && normalized(`${course.title} ${course.track} ${course.level} ${course.description}`).includes(normalized(query)))
   const clear = () => { setQuery(''); setLevel(''); setTrack('') }
@@ -214,9 +215,9 @@ export default function StudentPrograms({ name, onLogout }: { name: string; onLo
     </header>
 
     <main id="student-content" tabIndex={-1} className="mx-auto max-w-[1360px] px-4 pt-5 pb-12 sm:px-8 lg:px-10">
-      {page === 'schedule' && <StudentSchedule/>}
-      {page === 'fees' && <StudentFees/>}
-      {page === 'roadmap' && <StudentRoadmap openCourses={code => { clear(); setLevel(code); pageFocus.current = 'course-catalog'; setPage('courses') }}/>}
+      {page === 'schedule' && <StudentSchedule enrollments={myEnrollments}/>}
+      {page === 'fees' && <StudentFees enrollments={myEnrollments}/>}
+      {page === 'roadmap' && <StudentRoadmap enrollments={myEnrollments} openCourses={code => { clear(); setLevel(code); pageFocus.current = 'course-catalog'; setPage('courses') }}/>}
       {page === 'courses' && <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm">
         <div className="flex items-center gap-2 font-semibold text-[#18613d]"><Icon name="book" size={18}/> Chương trình học</div>
@@ -274,6 +275,6 @@ export default function StudentPrograms({ name, onLogout }: { name: string; onLo
       <p className="mt-7 text-sm text-efe-muted">Lịch khai giảng và học phí trên trang là dữ liệu minh họa.</p>
       </>}
     </main>
-    {selected && <Enrollment course={selected} onClose={() => { setSelected(null); enrollmentTrigger.current?.focus() }}/>}
+    {selected && <Enrollment course={selected} onClose={() => { setSelected(null); enrollmentTrigger.current?.focus() }} onSubmitted={studentName => {if(selected){const enrollment={courseName:selected.title,price:selected.price,registeredAt:new Date().toLocaleDateString("vi-VN")};setMyEnrollments([...myEnrollments,enrollment]);onEnrollment(studentName,selected.title,selected.price)}}}/>}
   </div>
 }
