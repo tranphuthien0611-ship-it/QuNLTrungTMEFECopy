@@ -1,5 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import type { FormEvent, ReactNode } from 'react'
+import type { FormEvent } from 'react'
+import { Icon, action, fee } from './StudentUi'
+import { StudentFees, StudentRoadmap, StudentSchedule, dateLabel, foundation } from './StudentLearning'
+
+const studentPages = [
+  { id: 'courses', label: 'Chương trình', icon: 'book' },
+  { id: 'schedule', label: 'Thời khóa biểu', icon: 'calendar' },
+  { id: 'fees', label: 'Học phí', icon: 'wallet' },
+  { id: 'roadmap', label: 'Lộ trình học', icon: 'route' },
+] as const
+type StudentPage = (typeof studentPages)[number]['id']
 
 const levels = [
   { code: 'A1', name: 'Cơ bản', bg: 'bg-[#e4f5e9]', text: 'text-[#176540]' },
@@ -26,12 +36,12 @@ type Course = {
   description: string
   weeks: number
   price: number
-  starts: number
+  starts: number | Date
   art: string
 }
 
 const courses: Course[] = [
-  { title: 'Tiếng Anh nền tảng', track: 'Tiếng Anh tổng quát', level: 'A1', description: 'Làm quen với phát âm, từ vựng và những mẫu câu dùng hằng ngày.', weeks: 8, price: 2400000, starts: 10, art: 'Aa' },
+  { title: foundation.title, track: 'Tiếng Anh tổng quát', level: foundation.level, description: 'Làm quen với phát âm, từ vựng và những mẫu câu dùng hằng ngày.', weeks: foundation.weeks, price: foundation.tuition, starts: foundation.start, art: 'Aa' },
   { title: 'Giao tiếp trong đời sống', track: 'Giao tiếp', level: 'A2', description: 'Luyện phản xạ qua tình huống mua sắm, đi lại và trò chuyện hằng ngày.', weeks: 8, price: 2800000, starts: 13, art: 'Hi!' },
   { title: 'IELTS Foundation', track: 'IELTS', level: 'B1', description: 'Xây nền bốn kỹ năng và làm quen với các dạng bài trong kỳ thi IELTS.', weeks: 12, price: 4500000, starts: 16, art: 'IELTS' },
   { title: 'TOEIC Nghe & Đọc', track: 'TOEIC', level: 'B1', description: 'Luyện nghe thông báo, đọc email và xử lý các tình huống công sở.', weeks: 10, price: 3600000, starts: 19, art: 'TOEIC' },
@@ -39,23 +49,6 @@ const courses: Course[] = [
   { title: 'Tiếng Anh học thuật', track: 'Tiếng Anh tổng quát', level: 'C1', description: 'Đọc tài liệu chuyên sâu, viết có dẫn chứng và trình bày lập luận rõ ràng.', weeks: 10, price: 4200000, starts: 26, art: 'C1' },
   { title: 'Thuyết trình & tranh biện', track: 'Giao tiếp', level: 'C2', description: 'Thực hành diễn đạt sắc thái, phản biện và điều chỉnh giọng điệu theo ngữ cảnh.', weeks: 8, price: 3900000, starts: 30, art: 'C2' },
 ]
-
-const paths: Record<string, ReactNode> = {
-  book: <><path d="M12 7v14M3 18V5c3-1 6-.4 9 2 3-2.4 6-3 9-2v13c-3-1-6-.4-9 2-3-2.4-6-3-9-2Z"/></>,
-  search: <><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4 4"/></>,
-  arrow: <path d="M4 12h15m-6-6 6 6-6 6"/>,
-  calendar: <><rect x="4" y="5" width="16" height="16" rx="2"/><path d="M4 10h16M8 3v4m8-4v4"/></>,
-  clock: <><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></>,
-  exit: <path d="M10 4H5a1 1 0 0 0-1 1v14a1 1 0 0 0 1 1h5m4-13 5 5-5 5M8 12h11"/>,
-  close: <path d="m6 6 12 12M18 6 6 18"/>,
-  check: <path d="m5 12 4 4L19 6"/>,
-  filter: <path d="M4 7h16M7 12h10m-7 5h4"/>,
-  down: <path d="m6 9 6 6 6-6"/>,
-}
-
-function Icon({ name, size = 20 }: { name: keyof typeof paths; size?: number }) {
-  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" className="shrink-0">{paths[name]}</svg>
-}
 
 function HeroArt() {
   return <svg aria-hidden="true" viewBox="0 0 520 290" className="h-auto w-full max-w-[515px]" fill="none">
@@ -113,14 +106,13 @@ function CourseArt({ course }: { course: Course }) {
   </div>
 }
 
-const action = 'inline-flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl bg-efe px-4 py-2.5 text-sm font-bold text-white transition-colors hover:bg-[#126b3a] focus-visible:outline-efe'
 const field = 'min-h-11 w-full rounded-xl border border-efe-line bg-white px-3.5 py-2.5 text-sm text-efe-ink focus-visible:outline-efe'
 const normalized = (value: string) => value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/đ/g, 'd').trim()
-const fee = (value: number) => value.toLocaleString('vi-VN') + ' ₫'
-function startDate(days: number) {
+function startDate(days: number | Date) {
+  if (days instanceof Date) return dateLabel(days)
   const date = new Date()
   date.setDate(date.getDate() + days)
-  return date.toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' })
+  return dateLabel(date)
 }
 
 function Enrollment({ course, onClose }: { course: Course; onClose: () => void }) {
@@ -172,6 +164,8 @@ function Enrollment({ course, onClose }: { course: Course; onClose: () => void }
 }
 
 export default function StudentPrograms({ name, onLogout }: { name: string; onLogout: () => void }) {
+  const [page, setPage] = useState<StudentPage>('courses')
+  const pageFocus = useRef<'student-content' | 'course-catalog' | null>(null)
   const [query, setQuery] = useState('')
   const [level, setLevel] = useState('')
   const [track, setTrack] = useState('')
@@ -180,28 +174,50 @@ export default function StudentPrograms({ name, onLogout }: { name: string; onLo
   const filtered = courses.filter(course => (!level || course.level === level) && (!track || course.track === track) && normalized(`${course.title} ${course.track} ${course.level} ${course.description}`).includes(normalized(query)))
   const clear = () => { setQuery(''); setLevel(''); setTrack('') }
   const initials = name.trim().split(/\s+/).slice(-2).map(word => word[0]).join('').toUpperCase()
+  const navigate = (next: StudentPage) => {
+    if (next === page) return
+    pageFocus.current = 'student-content'
+    setPage(next)
+  }
+  useEffect(() => {
+    if (!pageFocus.current) return
+    const target = document.getElementById(pageFocus.current)
+    if (pageFocus.current === 'student-content') window.scrollTo(0, 0)
+    else target?.scrollIntoView({ block: 'start' })
+    target?.focus({ preventScroll: true })
+    pageFocus.current = null
+  }, [page])
 
   return <div className="min-h-screen bg-[#f6f9f7] font-sans text-efe-ink">
     <header className="border-b border-efe-line bg-white">
-      <div className="mx-auto grid max-w-[1360px] grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-8 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-8 lg:px-10">
+      <div className={`mx-auto grid max-w-[1360px] grid-cols-[1fr_auto] items-center gap-x-4 gap-y-3 px-4 py-3 sm:px-8 md:gap-8 lg:px-10 ${page === 'courses' ? 'md:grid-cols-[auto_minmax(0,1fr)_auto]' : ''}`}>
         <div className="flex items-center gap-3">
           <span className="grid size-11 shrink-0 place-items-center rounded-xl bg-efe text-sm font-extrabold tracking-tight text-white">EFE</span>
           <div><p className="text-base leading-tight font-bold">EFE Center</p><p className="mt-0.5 hidden text-sm text-efe-muted sm:block">English For Everyone</p></div>
         </div>
-        <form role="search" className="col-span-2 row-start-2 flex min-w-0 items-center rounded-xl border border-efe-line bg-[#f6f9f7] pl-3 text-efe-muted focus-within:border-efe md:col-span-1 md:row-auto" onSubmit={e => { e.preventDefault(); document.getElementById('course-catalog')?.focus() }}>
+        {page === 'courses' && <form role="search" className="col-span-2 row-start-2 flex min-w-0 items-center rounded-xl border border-efe-line bg-[#f6f9f7] pl-3 text-efe-muted focus-within:border-efe md:col-span-1 md:row-auto" onSubmit={e => { e.preventDefault(); document.getElementById('course-catalog')?.focus() }}>
           <Icon name="search" size={19}/>
           <input type="search" aria-label="Tìm khóa học" value={query} onChange={e => setQuery(e.target.value)} placeholder="Tìm khóa học, cấp độ hoặc chương trình…" className="min-w-0 grow bg-transparent px-2 py-3 text-sm text-efe-ink placeholder:text-efe-muted"/>
           <button type="submit" className="m-1 min-h-11 shrink-0 cursor-pointer rounded-lg bg-[#e2f2e8] px-3 text-sm font-bold text-[#18613d] hover:bg-[#cce8d6]">Tìm kiếm</button>
-        </form>
+        </form>}
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
-          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-full bg-[#e6f5eb] text-sm font-bold text-[#18613d]">{initials}</span>
+          <span aria-hidden="true" className="hidden size-10 shrink-0 place-items-center rounded-full bg-[#e6f5eb] text-sm font-bold text-[#18613d] sm:grid">{initials}</span>
           <div className="hidden max-w-36 lg:block"><p className="truncate text-sm font-bold" title={name}>{name}</p><p className="text-sm text-efe-muted">Học viên</p></div>
-          <button type="button" aria-label="Đăng xuất" title="Đăng xuất" onClick={onLogout} className="grid size-11 shrink-0 cursor-pointer place-items-center rounded-xl text-efe-muted hover:bg-[#edf7f0]"><Icon name="exit"/></button>
+          <button type="button" onClick={onLogout} className="flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 rounded-xl px-2 text-sm font-semibold text-efe-muted hover:bg-[#edf7f0]"><Icon name="exit" size={18}/>Đăng xuất</button>
         </div>
+      </div>
+      <div className="border-t border-efe-line">
+        <nav aria-label="Điều hướng học viên" className="mx-auto grid max-w-[1360px] grid-cols-2 gap-1 px-4 py-1.5 sm:flex sm:gap-2 sm:px-8 lg:px-10">
+          {studentPages.map(item => <button key={item.id} type="button" aria-current={page === item.id ? 'page' : undefined} onClick={() => navigate(item.id)} className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-lg px-2.5 py-2 text-left text-sm font-semibold sm:px-4 ${page === item.id ? 'bg-[#e4f3e9] text-[#18583a]' : 'text-efe-muted hover:bg-[#f0f7f2]'}`}><Icon name={item.icon} size={18}/>{item.label}</button>)}
+        </nav>
       </div>
     </header>
 
-    <main className="mx-auto max-w-[1360px] px-4 pt-5 pb-12 sm:px-8 lg:px-10">
+    <main id="student-content" tabIndex={-1} className="mx-auto max-w-[1360px] px-4 pt-5 pb-12 sm:px-8 lg:px-10">
+      {page === 'schedule' && <StudentSchedule/>}
+      {page === 'fees' && <StudentFees/>}
+      {page === 'roadmap' && <StudentRoadmap openCourses={code => { clear(); setLevel(code); pageFocus.current = 'course-catalog'; setPage('courses') }}/>}
+      {page === 'courses' && <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm">
         <div className="flex items-center gap-2 font-semibold text-[#18613d]"><Icon name="book" size={18}/> Chương trình học</div>
         <p className="max-w-full text-efe-muted [overflow-wrap:anywhere]">Chào mừng, <strong className="text-efe-ink">{name}</strong></p>
@@ -211,7 +227,7 @@ export default function StudentPrograms({ name, onLogout }: { name: string; onLo
           <p className="mb-3 inline-flex items-center gap-2 rounded-full border border-[#c2decc] bg-white/65 px-3 py-1.5 text-xs font-bold tracking-[.12em] text-[#1b6240] uppercase"><span className="size-1.5 rounded-full bg-efe"/> Học tiếng Anh cùng EFE</p>
           <h1 id="hero-title" className="max-w-[660px] text-[clamp(2rem,3.55vw,3.25rem)] leading-[1.1] font-extrabold tracking-[-.045em] text-[#153c29]">Bắt đầu hành trình<br className="hidden lg:block"/> tiếng Anh của bạn</h1>
           <p className="mt-3 max-w-[420px] text-sm leading-6 text-[#3d5b4b] sm:text-base">Tìm lớp phù hợp với trình độ và mục tiêu, từ những câu giao tiếp đầu tiên đến các kỳ thi quốc tế.</p>
-          <a href="#course-levels" onClick={e => { e.preventDefault(); document.getElementById('course-levels')?.focus() }} className={`${action} mt-5`}>Khám phá lộ trình <Icon name="arrow" size={18}/></a>
+          <button type="button" onClick={() => navigate('roadmap')} className={`${action} mt-5`}>Khám phá lộ trình <Icon name="arrow" size={18}/></button>
         </div>
         <div className="hidden items-center justify-center pr-5 sm:flex"><HeroArt/></div>
       </section>
@@ -256,6 +272,7 @@ export default function StudentPrograms({ name, onLogout }: { name: string; onLo
         </div> : <div className="rounded-xl border border-dashed border-efe-line bg-white p-8 text-center"><h3 className="font-bold">Không tìm thấy khóa học</h3><p className="mt-2 text-sm text-efe-muted">Hãy thử từ khóa khác hoặc bỏ bớt bộ lọc.</p><button type="button" onClick={clear} className={`${action} mt-4`}>Xem tất cả khóa học</button></div>}
       </section>
       <p className="mt-7 text-sm text-efe-muted">Lịch khai giảng và học phí trên trang là dữ liệu minh họa.</p>
+      </>}
     </main>
     {selected && <Enrollment course={selected} onClose={() => { setSelected(null); enrollmentTrigger.current?.focus() }}/>}
   </div>
