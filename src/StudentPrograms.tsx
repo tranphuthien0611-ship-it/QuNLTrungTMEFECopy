@@ -274,6 +274,6 @@ export default function StudentPrograms({ name, onLogout, onEnrollment }: { name
       <p className="mt-7 text-sm text-efe-muted">Lịch khai giảng và học phí trên trang là dữ liệu minh họa.</p>
       </>}
     </main>
-    {selected && <Enrollment course={selected} onClose={() => { setSelected(null); enrollmentTrigger.current?.focus() }} onSubmitted={studentName => onEnrollment(studentName, selected.title, selected.price)}/>}
+    {selected && <Enrollment course={selected} onClose={() => { setSelected(null); enrollmentTrigger.current?.focus() }} onSubmitted={studentName => onEnrollment(studentName, selected?.title || "", selected?.price || 0)}/>}
   </div>
 }
