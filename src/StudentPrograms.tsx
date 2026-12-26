@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { FormEvent } from 'react'
 import { Icon, action, fee } from './StudentUi'
-import { StudentFees, StudentRoadmap, StudentSchedule, dateLabel, foundation } from './StudentLearning'
+import { StudentFees, StudentRoadmap, StudentSchedule, dateLabel, foundation, type StudentEnrollment } from './StudentLearning'
 
 const studentPages = [
   { id: 'courses', label: 'Chương trình', icon: 'book' },
@@ -170,6 +170,7 @@ export default function StudentPrograms({ name, onLogout, onEnrollment }: { name
   const [level, setLevel] = useState('')
   const [track, setTrack] = useState('')
   const [selected, setSelected] = useState<Course | null>(null)
+  const [myEnrollments, setMyEnrollments] = useState<StudentEnrollment[]>([])
   const enrollmentTrigger = useRef<HTMLButtonElement>(null)
   const filtered = courses.filter(course => (!level || course.level === level) && (!track || course.track === track) && normalized(`${course.title} ${course.track} ${course.level} ${course.description}`).includes(normalized(query)))
   const clear = () => { setQuery(''); setLevel(''); setTrack('') }
@@ -214,8 +215,8 @@ export default function StudentPrograms({ name, onLogout, onEnrollment }: { name
     </header>
 
     <main id="student-content" tabIndex={-1} className="mx-auto max-w-[1360px] px-4 pt-5 pb-12 sm:px-8 lg:px-10">
-      {page === 'schedule' && <StudentSchedule/>}
-      {page === 'fees' && <StudentFees/>}
+      {page === 'schedule' && <StudentSchedule enrollments={myEnrollments}/>}
+      {page === 'fees' && <StudentFees enrollments={myEnrollments}/>}
       {page === 'roadmap' && <StudentRoadmap openCourses={code => { clear(); setLevel(code); pageFocus.current = 'course-catalog'; setPage('courses') }}/>}
       {page === 'courses' && <>
       <div className="mb-4 flex flex-wrap items-center justify-between gap-2 text-sm">
@@ -274,6 +275,6 @@ export default function StudentPrograms({ name, onLogout, onEnrollment }: { name
       <p className="mt-7 text-sm text-efe-muted">Lịch khai giảng và học phí trên trang là dữ liệu minh họa.</p>
       </>}
     </main>
-    {selected && <Enrollment course={selected} onClose={() => { setSelected(null); enrollmentTrigger.current?.focus() }} onSubmitted={studentName => onEnrollment(studentName, selected?.title || "", selected?.price || 0)}/>}
+    {selected && <Enrollment course={selected} onClose={() => { setSelected(null); enrollmentTrigger.current?.focus() }} onSubmitted={studentName => {if(selected){const enrollment={courseName:selected.title,price:selected.price,registeredAt:new Date().toLocaleDateString("vi-VN")};setMyEnrollments([...myEnrollments,enrollment]);onEnrollment(studentName,selected.title,selected.price)}}}/>}
   </div>
 }
