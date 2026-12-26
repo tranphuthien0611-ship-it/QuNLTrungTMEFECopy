@@ -115,7 +115,7 @@ function startDate(days: number | Date) {
   return dateLabel(date)
 }
 
-function Enrollment({ course, onClose }: { course: Course; onClose: () => void }) {
+function Enrollment({ course, onClose, onSubmitted }: { course: Course; onClose: () => void; onSubmitted: (studentName: string) => void }) {
   const dialog = useRef<HTMLDialogElement>(null)
   const confirmButton = useRef<HTMLButtonElement>(null)
   const [submitted, setSubmitted] = useState('')
@@ -132,7 +132,7 @@ function Enrollment({ course, onClose }: { course: Course; onClose: () => void }
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const form = new FormData(event.currentTarget)
-    setSubmitted(String(form.get('name')).trim())
+    const studentName=String(form.get('name')).trim();onSubmitted(studentName);setSubmitted(studentName)
   }
   return <dialog ref={dialog} aria-labelledby="enrollment-title" onCancel={e => { e.preventDefault(); close() }} onClick={e => { if (e.target === e.currentTarget) close() }} className="fixed inset-0 m-auto max-h-[90dvh] w-[calc(100%-2rem)] max-w-[475px] overflow-auto rounded-2xl border-0 bg-white p-0 text-efe-ink shadow-2xl backdrop:bg-[#122b21]/60">
     <section className="p-6 sm:p-8">
@@ -163,7 +163,7 @@ function Enrollment({ course, onClose }: { course: Course; onClose: () => void }
   </dialog>
 }
 
-export default function StudentPrograms({ name, onLogout }: { name: string; onLogout: () => void }) {
+export default function StudentPrograms({ name, onLogout, onEnrollment }: { name: string; onLogout: () => void; onEnrollment: (studentName: string, courseName: string, price: number) => void }) {
   const [page, setPage] = useState<StudentPage>('courses')
   const pageFocus = useRef<'student-content' | 'course-catalog' | null>(null)
   const [query, setQuery] = useState('')
@@ -274,6 +274,6 @@ export default function StudentPrograms({ name, onLogout }: { name: string; onLo
       <p className="mt-7 text-sm text-efe-muted">Lịch khai giảng và học phí trên trang là dữ liệu minh họa.</p>
       </>}
     </main>
-    {selected && <Enrollment course={selected} onClose={() => { setSelected(null); enrollmentTrigger.current?.focus() }}/>}
+    {selected && <Enrollment course={selected} onClose={() => { setSelected(null); enrollmentTrigger.current?.focus() }} onSubmitted={studentName => onEnrollment(studentName, selected.title, selected.price)}/>}
   </div>
 }
